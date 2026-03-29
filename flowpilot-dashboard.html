@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowPilot AI — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2333;
+    --surface3: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #7d8590;
+    --text-dim: #484f58;
+    --accent: #58a6ff;
+    --accent2: #79c0ff;
+    --green: #3fb950;
+    --orange: #f0883e;
+    --red: #f85149;
+    --yellow: #d29922;
+    --purple: #bc8cff;
+    --completed: #1f6feb;
+    --delayed: #da3633;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    font-size: 13px;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 200px;
+    min-width: 200px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 0;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #58a6ff, #bc8cff);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-left: 2px solid transparent;
+    transition: all .15s;
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+
+  .nav-item.active {
+    color: var(--accent);
+    background: rgba(88,166,255,.07);
+    border-left-color: var(--accent);
+    font-weight: 500;
+  }
+
+  .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #58a6ff40, #bc8cff40);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 12px; color: var(--accent);
+  }
+
+  .user-info .name { font-weight: 500; font-size: 13px; }
+  .user-info .role { color: var(--text-muted); font-size: 11px; }
+
+  /* ── MAIN ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    background: var(--surface);
+  }
+
+  .topbar-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .topbar-actions { display: flex; gap: 10px; }
+
+  .btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    transition: all .15s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0d1117;
+  }
+  .btn-primary:hover { background: var(--accent2); }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--surface3); }
+
+  .btn svg { width: 13px; height: 13px; }
+
+  /* ── CONTENT ── */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    grid-template-rows: auto 1fr auto;
+    gap: 16px;
+  }
+
+  /* STAT CARDS */
+  .stat-cards {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: border-color .15s;
+  }
+
+  .stat-card:hover { border-color: var(--accent); }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .stat-value.total { color: var(--text); }
+  .stat-value.completed { color: var(--green); }
+  .stat-value.pending { color: var(--accent); }
+  .stat-value.delayed { color: var(--red); }
+
+  .stat-bar {
+    width: 3px;
+    height: 40px;
+    border-radius: 2px;
+  }
+  .stat-bar.total { background: var(--text-dim); }
+  .stat-bar.completed { background: var(--green); }
+  .stat-bar.pending { background: var(--accent); }
+  .stat-bar.delayed { background: var(--red); }
+
+  /* LEFT COLUMN */
+  .left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .dropdown {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* CHART */
+  .chart-wrapper {
+    padding: 16px 18px;
+    position: relative;
+  }
+
+  .chart-legend {
+    display: flex; gap: 16px; margin-bottom: 12px;
+  }
+
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--text-muted);
+  }
+
+  .legend-dot {
+    width: 24px; height: 2px; border-radius: 1px;
+  }
+
+  svg.chart { width: 100%; height: 160px; }
+
+  /* TABLE */
+  .task-table { width: 100%; border-collapse: collapse; }
+
+  .task-table thead th {
+    padding: 10px 18px;
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--text-muted);
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .task-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .1s;
+  }
+
+  .task-table tbody tr:last-child { border-bottom: none; }
+  .task-table tbody tr:hover { background: var(--surface2); }
+
+  .task-table tbody td {
+    padding: 11px 18px;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .task-name { display: flex; align-items: center; gap: 8px; }
+  .task-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .badge-pending { background: rgba(88,166,255,.15); color: var(--accent); }
+  .badge-completed { background: rgba(63,185,80,.15); color: var(--green); }
+  .badge-delayed { background: rgba(248,81,73,.15); color: var(--red); }
+
+  /* RIGHT COLUMN */
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* AI INSIGHTS */
+  .insight-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    background: var(--surface2);
+    border-radius: 8px;
+    font-size: 12px;
+    margin: 4px 0;
+  }
+
+  .insight-item:first-child { margin-top: 12px; }
+  .insight-item:last-child { margin-bottom: 12px; }
+
+  .insight-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .insight-icon.warn { background: rgba(210,153,34,.15); }
+  .insight-icon.ok { background: rgba(63,185,80,.15); }
+
+  /* ACTIVITY LOGS */
+  .activity-header {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .activity-list { padding: 8px 0; }
+
+  .activity-item {
+    display: flex;
+    gap: 12px;
+    padding: 9px 18px;
+    border-bottom: 1px solid var(--border);
+    transition: background .1s;
+  }
+
+  .activity-item:last-child { border-bottom: none; }
+  .activity-item:hover { background: var(--surface2); }
+
+  .activity-time {
+    color: var(--text-muted);
+    font-size: 11px;
+    white-space: nowrap;
+    padding-top: 1px;
+    min-width: 50px;
+  }
+
+  .activity-text { font-size: 12px; line-height: 1.4; }
+
+  /* INTEGRATIONS */
+  .integration-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 14px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .integration-item:last-child { border-bottom: none; }
+
+  .check-icon {
+    width: 16px; height: 16px;
+    background: rgba(63,185,80,.2);
+    border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--green);
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .stat-card { animation: fadeUp .3s ease both; }
+  .stat-card:nth-child(1) { animation-delay: .05s; }
+  .stat-card:nth-child(2) { animation-delay: .1s; }
+  .stat-card:nth-child(3) { animation-delay: .15s; }
+  .stat-card:nth-child(4) { animation-delay: .2s; }
+
+  .pulse-dot {
+    width: 6px; height: 6px;
+    background: var(--red);
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .5; transform: scale(.8); }
+  }
+
+  .gear-icon {
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: color .15s;
+  }
+  .gear-icon:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">✦</div>
+    <span class="logo-text">FlowPilot AI</span>
+  </div>
+
+  <nav>
+    <div class="nav-item active">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h5v5H2zm7 0h5v5H9zM2 9h5v5H2zm7 0h5v5H9z"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="14" height="2" rx="1"/><rect x="1" y="7" width="14" height="2" rx="1"/><rect x="1" y="11" width="8" height="2" rx="1"/></svg>
+      Tasks
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="4" cy="8" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><path d="M6 7.5l4-2.5M6 8.5l4 2.5"/></svg>
+      Workflows
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12v9a1 1 0 01-1 1H3a1 1 0 01-1-1V4zM5 4V3a1 1 0 011-1h4a1 1 0 011 1v1"/></svg>
+      Audit Logs
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
+      Integrations
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="avatar">A</div>
+    <div class="user-info">
+      <div class="name">Admin</div>
+      <div class="role">Role: Manager</div>
+    </div>
+    <svg style="margin-left:auto;width:12px;color:var(--text-muted)" viewBox="0 0 12 12" fill="currentColor"><path d="M6 8L2 4h8z"/></svg>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <span class="topbar-title">Dashboard</span>
+    <div class="topbar-actions">
+      <button class="btn btn-primary">
+        <svg viewBox="0 0 12 12" fill="currentColor"><path d="M6 1v10M1 6h10"/></svg>
+        New Task
+      </button>
+      <button class="btn btn-secondary">
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 9l3-3 2 2 3-5"/><path d="M1 11h10"/></svg>
+        Upload Meeting Notes
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTENT GRID -->
+  <div class="content">
+
+    <!-- STAT CARDS -->
+    <div class="stat-cards">
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Total Tasks</div>
+          <div class="stat-value total">24</div>
+        </div>
+        <div class="stat-bar total"></div>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Completed</div>
+          <div class="stat-value completed">15</div>
+        </div>
+        <div class="stat-bar completed"></div>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Pending</div>
+          <div class="stat-value pending">7</div>
+        </div>
+        <div class="stat-bar pending"></div>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Delayed</div>
+          <div class="stat-value delayed">2 <span class="pulse-dot" style="margin-left:4px"></span></div>
+        </div>
+        <div class="stat-bar delayed"></div>
+      </div>
+    </div>
+
+    <!-- LEFT COLUMN -->
+    <div class="left-col">
+      <!-- CHART CARD -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Task Performance</span>
+          <div class="dropdown">
+            Weekly Overview
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M5 7L1 3h8z"/></svg>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <div class="chart-legend">
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#58a6ff"></div>
+              Completed
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#f85149"></div>
+              Delayed
+            </div>
+          </div>
+          <svg class="chart" viewBox="0 0 580 150" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="blueGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#58a6ff" stop-opacity=".25"/>
+                <stop offset="100%" stop-color="#58a6ff" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="redGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f85149" stop-opacity=".2"/>
+                <stop offset="100%" stop-color="#f85149" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <!-- Grid lines -->
+            <line x1="0" y1="30" x2="580" y2="30" stroke="#30363d" stroke-width=".5"/>
+            <line x1="0" y1="60" x2="580" y2="60" stroke="#30363d" stroke-width=".5"/>
+            <line x1="0" y1="90" x2="580" y2="90" stroke="#30363d" stroke-width=".5"/>
+            <line x1="0" y1="120" x2="580" y2="120" stroke="#30363d" stroke-width=".5"/>
+            <!-- Y labels -->
+            <text x="0" y="33" fill="#484f58" font-size="9">40</text>
+            <text x="0" y="63" fill="#484f58" font-size="9">30</text>
+            <text x="0" y="93" fill="#484f58" font-size="9">20</text>
+            <text x="0" y="123" fill="#484f58" font-size="9">10</text>
+            <!-- Completed area fill -->
+            <path d="M30 90 C80 80 130 55 180 65 C230 75 280 45 330 50 C380 55 430 40 480 30 L480 150 L30 150 Z"
+                  fill="url(#blueGrad)"/>
+            <!-- Completed line -->
+            <path d="M30 90 C80 80 130 55 180 65 C230 75 280 45 330 50 C380 55 430 40 480 30"
+                  fill="none" stroke="#58a6ff" stroke-width="2" stroke-linejoin="round"/>
+            <!-- Completed dots -->
+            <circle cx="30" cy="90" r="3.5" fill="#58a6ff"/>
+            <circle cx="105" cy="65" r="3.5" fill="#58a6ff"/>
+            <circle cx="180" cy="65" r="3.5" fill="#58a6ff"/>
+            <circle cx="255" cy="52" r="3.5" fill="#58a6ff"/>
+            <circle cx="330" cy="50" r="3.5" fill="#58a6ff"/>
+            <circle cx="405" cy="38" r="3.5" fill="#58a6ff"/>
+            <circle cx="480" cy="30" r="3.5" fill="#0d1117" stroke="#58a6ff" stroke-width="2"/>
+            <!-- Delayed area fill -->
+            <path d="M30 120 C80 115 130 108 180 110 C230 112 280 100 330 105 C380 110 430 95 480 90 L480 150 L30 150 Z"
+                  fill="url(#redGrad)"/>
+            <!-- Delayed line -->
+            <path d="M30 120 C80 115 130 108 180 110 C230 112 280 100 330 105 C380 110 430 95 480 90"
+                  fill="none" stroke="#f85149" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 2"/>
+            <!-- Delayed dots -->
+            <circle cx="30" cy="120" r="3.5" fill="#f85149"/>
+            <circle cx="105" cy="112" r="3.5" fill="#f85149"/>
+            <circle cx="180" cy="110" r="3.5" fill="#f85149"/>
+            <circle cx="255" cy="103" r="3.5" fill="#f85149"/>
+            <circle cx="330" cy="105" r="3.5" fill="#f85149"/>
+            <circle cx="405" cy="98" r="3.5" fill="#f85149"/>
+            <circle cx="480" cy="90" r="3.5" fill="#0d1117" stroke="#f85149" stroke-width="2"/>
+            <!-- X labels -->
+            <text x="25" y="145" fill="#484f58" font-size="9">15 Aug</text>
+            <text x="100" y="145" fill="#484f58" font-size="9">16 Aug</text>
+            <text x="173" y="145" fill="#484f58" font-size="9">18 Aug</text>
+            <text x="247" y="145" fill="#484f58" font-size="9">19 Aug</text>
+            <text x="323" y="145" fill="#484f58" font-size="9">21 Aug</text>
+            <text x="397" y="145" fill="#484f58" font-size="9">26 Aug</text>
+            <text x="472" y="145" fill="#484f58" font-size="9">30 Aug</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- TASK LIST CARD -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Task List</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--text-muted)" stroke-width="1.5"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="8" y="1" width="5" height="5" rx="1"/><rect x="1" y="8" width="5" height="5" rx="1"/><rect x="8" y="8" width="5" height="5" rx="1"/></svg>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--accent)" stroke-width="1.5"><line x1="1" y1="3" x2="13" y2="3"/><line x1="1" y1="7" x2="13" y2="7"/><line x1="1" y1="11" x2="13" y2="11"/></svg>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--text-muted)" stroke-width="1.5"><path d="M2 4l5 5 5-5"/></svg>
+          </div>
+        </div>
+        <table class="task-table">
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th>Assignee</th>
+              <th>Status</th>
+              <th>Due Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><div class="task-name"><div class="task-dot"></div>Prepare Budget Report</div></td>
+              <td style="color:var(--text-muted)">Rahul</td>
+              <td><span class="badge badge-pending">Pending</span></td>
+              <td style="color:var(--text-muted)">25 Aug 2024</td>
+            </tr>
+            <tr>
+              <td><div class="task-name"><div class="task-dot" style="background:var(--green)"></div>Client Follow-up</div></td>
+              <td style="color:var(--text-muted)">Anita</td>
+              <td><span class="badge badge-completed">Completed</span></td>
+              <td style="color:var(--text-muted)">24 Aug 2024</td>
+            </tr>
+            <tr>
+              <td><div class="task-name"><div class="task-dot" style="background:var(--red)"></div>Publish Article</div></td>
+              <td style="color:var(--text-muted)">Vikram</td>
+              <td><span class="badge badge-delayed">Delayed</span></td>
+              <td style="color:var(--text-muted)">20 Aug 2024</td>
+            </tr>
+            <tr>
+              <td><div class="task-name"><div class="task-dot"></div>Schedule Webinar</div></td>
+              <td style="color:var(--text-muted)">Sneha</td>
+              <td><span class="badge badge-pending">Pending</span></td>
+              <td style="color:var(--text-muted)">27 Aug 2024</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="right-col">
+      <!-- AI INSIGHTS -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">AI Insights</span>
+        </div>
+        <div style="padding:0 12px">
+          <div class="insight-item">
+            <div class="insight-icon warn">⚠️</div>
+            <div>
+              <div style="font-weight:500;margin-bottom:2px">Delay Detected in "Client Report"</div>
+            </div>
+          </div>
+          <div class="insight-item">
+            <div class="insight-icon ok">🔄</div>
+            <div>
+              <div style="font-weight:500;margin-bottom:2px">Recommendation: Escalate Task</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIVITY LOGS -->
+      <div class="card" style="flex:1">
+        <div class="card-header">
+          <div class="activity-header" style="width:100%">
+            <span class="card-title">Activity Logs</span>
+            <svg class="gear-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="2"/><path d="M7 1v1.5M7 11.5V13M1 7h1.5M11.5 7H13M2.6 2.6l1.1 1.1M10.3 10.3l1.1 1.1M2.6 11.4l1.1-1.1M10.3 3.7l1.1-1.1"/></svg>
+          </div>
+        </div>
+        <div class="activity-list">
+          <div class="activity-item">
+            <div class="activity-time">10:30 AM</div>
+            <div class="activity-text">Task <strong>"Budget Report"</strong> assigned to Rahul</div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-time">11:15 AM</div>
+            <div class="activity-text">Delay detected in <strong>"Client Report"</strong></div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-time">11:20 AM</div>
+            <div class="activity-text">Task escalated by <strong>AI Agent</strong></div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-time">11:25 AM</div>
+            <div class="activity-text">Task reassigned to <strong>Sneha</strong> by Manager</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTEGRATIONS -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Integrations</span>
+        </div>
+        <div>
+          <div class="integration-item">
+            <div class="check-icon">✓</div>
+            <span>Google Calendar Connected</span>
+          </div>
+          <div class="integration-item">
+            <div class="check-icon">✓</div>
+            <span>Slack Alerts Enabled</span>
+          </div>
+          <div class="integration-item">
+            <div class="check-icon">✓</div>
+            <span>Email Notifications Active</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+</div><!-- end main -->
+
+</body>
+</html>
